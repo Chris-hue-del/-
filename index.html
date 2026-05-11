@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>母親節快樂</title>
+    <style>
+        /* 基礎全螢幕佈局與淺色漸層背景 */
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #FFFDFD 0%, #FFF0F5 100%);
+            font-family: 'Helvetica Neue', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            overflow: hidden; /* 防止愛心飛出時產生捲軸 */
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 裝飾性背景光斑，增加「呼吸」感 */
+        .bg-orb {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 230, 235, 0.6) 0%, rgba(255, 255, 255, 0) 70%);
+            z-index: 0;
+            animation: orb-float 12s infinite alternate ease-in-out;
+        }
+        .orb-1 { width: 300px; height: 300px; top: 10%; left: 15%; animation-delay: 0s; }
+        .orb-2 { width: 400px; height: 400px; bottom: 5%; right: 10%; animation-delay: -4s; }
+
+        @keyframes orb-float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, -40px) scale(1.1); }
+        }
+
+        /* 主畫面容器，確保層級在背景之上 */
+        .main-content {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 標題文字樣式 */
+        .header {
+            text-align: center;
+            margin-bottom: 45px;
+            color: #C88686;
+            transition: transform 0.8s ease, opacity 0.8s ease;
+            opacity: 1;
+        }
+        /* 文字淡出效果的 class */
+        .header.fade-out {
+            opacity: 0;
+            transform: translateY(-20px); /* 向上飄移消失 */
+            pointer-events: none;
+        }
+        
+        .header h2 {
+            font-size: 1.1rem;
+            letter-spacing: 3px;
+            margin: 0 0 12px 0;
+            font-weight: 500;
+            opacity: 0.8;
+        }
+        .header h1 {
+            font-size: 2.8rem;
+            letter-spacing: 6px;
+            margin: 0;
+            font-weight: 600;
+            text-shadow: 0 4px 12px rgba(200, 134, 134, 0.15);
+        }
+
+        /* 信封的 3D 視角容器 */
+        .envelope-container {
+            perspective: 1500px;
+            position: relative;
+        }
+
+        /* 信封本體 */
+        .envelope {
+            width: 90vw;
+            max-width: 360px;
+            aspect-ratio: 36 / 23;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.4s ease;
+            box-shadow: 0 15px 35px rgba(220, 160, 170, 0.2);
+            border-radius: 6px;
+            background: transparent;
+        }
+
+        /* 懸浮時的動態回饋 */
+        .envelope:hover {
+            transform: translateY(-8px) rotateZ(1deg);
+            box-shadow: 0 25px 45px rgba(220, 160, 170, 0.3);
+        }
+
+        /* 點擊後整體稍微下沉 */
+        .envelope.open-active {
+            transform: translateY(0px) scale(0.98);
+            box-shadow: 0 10px 25px rgba(220, 160, 170, 0.15);
+            pointer-events: none; /* 點擊後禁用再次點擊 */
+        }
+
+        /* 信封各層結構 */
+        .envelope-back {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #FFCACA, #FFB0B0);
+            border-radius: 6px;
+            z-index: 1;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.06);
+        }
+
+        #particle-container {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            overflow: visible; /* 允許愛心飛出信封範圍 */
+        }
+
+        .envelope-front {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 65%; /* 掀蓋高度 */
+            transform-origin: top center;
+            transform-style: preserve-3d;
+            z-index: 4;
+            transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), z-index 0s 0.2s; /* 帶有彈性的開蓋動畫 */
+            pointer-events: none;
+        }
+
+        /* 開蓋的動作 */
+        .envelope.open-active .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1; /* 翻開後層級降到背面 */
+        }
+
+        /* 封口處的精緻愛心貼紙 */
+        .seal-sticker {
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 34px;
+            height: 34px;
+            z-index: 5;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .seal-sticker svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 3px 5px rgba(0,0,0,0.15));
+        }
+        
+        .envelope.open-active .seal-sticker {
+            opacity: 0;
+            transform: translateX(-50%) scale(0.5);
+        }
+
+        /* 點擊提示文字 */
+        .click-hint {
+            position: absolute;
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.9rem;
+            color: #DDAAAA;
+            letter-spacing: 2px;
+            animation: bounce 2s infinite;
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+        }
+        .envelope.open-active + .click-hint {
+            opacity: 0;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateX(-50%) translateY(0); }
+            40% { transform: translateX(-50%) translateY(-8px); }
+            60% { transform: translateX(-50%) translateY(-4px); }
+        }
+
+        /* --- 愛心粒子的樣式設計 --- */
+        .heart-wrapper {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            /* 初始狀態縮小且隱藏 */
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 0;
+            will-change: transform, opacity;
+            pointer-events: none;
+        }
+
+        /* 用於控制個別愛心的「呼吸漂浮」效果 */
+        .heart-float {
+            width: 100%;
+            height: 100%;
+            animation: float-anim 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes float-anim {
+            0% { transform: translateY(0) scale(1) rotate(0deg); }
+            100% { transform: translateY(-15px) scale(1.05) rotate(5deg); }
+        }
+
+        /* 響應式調整 */
+        @media (max-width: 480px) {
+            .header h1 { font-size: 2.2rem; }
+            .header h2 { font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景裝飾 -->
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <div class="main-content">
+        <!-- 頂部標題區 -->
+        <div class="header" id="header">
+            <h2>2026/05/11</h2>
+            <h1>母親節快樂</h1>
+        </div>
+
+        <!-- 信封互動區 -->
+        <div class="envelope-container">
+            <div class="envelope" id="envelope">
+                
+                <!-- 1. 內裡層 -->
+                <div class="envelope-back"></div>
+                
+                <!-- 2. 粒子發射器 (夾在信封正反面之間) -->
+                <div id="particle-container"></div>
+                
+                <!-- 3. 正面口袋 -->
+                <div class="envelope-front">
+                    <svg viewBox="0 0 360 230" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;">
+                        <!-- 左側摺片 -->
+                        <path d="M0,0 L180,115 L0,230 Z" fill="#FFF5F5" stroke="#FDE2E2" stroke-width="1" />
+                        <!-- 右側摺片 -->
+                        <path d="M360,0 L180,115 L360,230 Z" fill="#FFF5F5" stroke="#FDE2E2" stroke-width="1" />
+                        <!-- 底部主摺片 -->
+                        <path d="M0,230 L180,110 L360,230 Z" fill="#FFFAFA" filter="drop-shadow(0 -4px 6px rgba(0,0,0,0.03))" />
+                    </svg>
+                </div>
+                
+                <!-- 4. 上掀蓋 -->
+                <div class="envelope-flap" id="flap">
+                    <svg viewBox="0 0 360 150" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block;">
+                        <path d="M0,0 L180,140 L360,0 Z" fill="#FFFFFF" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.04))" stroke="#FCE2E2" stroke-width="1"/>
+                    </svg>
+                    <!-- 5. 封口貼紙 -->
+                    <div class="seal-sticker">
+                        <svg viewBox="0 0 32 32">
+                            <path d="M16 28.5C16 28.5 4 19.5 4 11.5C4 7.5 7.5 4.5 11.5 4.5C14.5 4.5 15.5 6.5 16 7.5C16.5 6.5 17.5 4.5 20.5 4.5C24.5 4.5 28 7.5 28 11.5C28 19.5 16 28.5 16 28.5Z" fill="#D88B8B"/>
+                        </svg>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="click-hint">點擊開啟</div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const envelope = document.getElementById('envelope');
+            const particleContainer = document.getElementById('particle-container');
+            const header = document.getElementById('header');
+            
+            let isOpen = false;
+
+            // 豐富且溫柔的淺色系愛心色譜
+            const heartColors = ['#FFB6C1', '#FFC0CB', '#FFF0F5', '#FFE4E1', '#F08080', '#FFA07A', '#FFDAB9', '#FFFFFF'];
+
+            envelope.addEventListener('click', () => {
+                if (isOpen) return;
+                isOpen = true;
+
+                // 1. 觸發信封開啟動畫
+                envelope.classList.add('open-active');
+                
+                // 2. 觸發文字淡化消失動畫 (新增的功能)
+                header.classList.add('fade-out');
+
+                // 3. 獲取信封在螢幕中的絕對位置，以便計算愛心填滿整個螢幕的相對座標
+                const rect = particleContainer.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+
+                // 4. 生成大量愛心湧出動畫
+                const totalHearts = 90; // 愛心數量
+
+                for (let i = 0; i < totalHearts; i++) {
+                    createHeartParticle(centerX, centerY, i);
+                }
+            });
+
+            function createHeartParticle(centerX, centerY, index) {
+                // 創建外層 Wrapper (負責拋物線軌跡)
+                const wrapper = document.createElement('div');
+                wrapper.classList.add('heart-wrapper');
+
+                // 創建內層 Float (負責永久的漂浮呼吸感)
+                const floatDiv = document.createElement('div');
+                floatDiv.classList.add('heart-float');
+                
+                // 隨機錯開每個愛心的漂浮動畫時間
+                floatDiv.style.animationDelay = `${Math.random() * 3}s`;
+                floatDiv.style.animationDuration = `${2.5 + Math.random() * 2}s`;
+
+                // 產生 SVG 愛心圖案
+                const color = heartColors[Math.floor(Math.random() * heartColors.length)];
+                // 設定隨機大小 (15px ~ 45px)
+                const size = 15 + Math.random() * 30; 
+                
+                floatDiv.innerHTML = `
+                    <svg viewBox="0 0 32 32" style="width: ${size}px; height: ${size}px;">
+                        <path d="M16 28.5C16 28.5 4 19.5 4 11.5C4 7.5 7.5 4.5 11.5 4.5C14.5 4.5 15.5 6.5 16 7.5C16.5 6.5 17.5 4.5 20.5 4.5C24.5 4.5 28 7.5 28 11.5C28 19.5 16 28.5 16 28.5Z" fill="${color}" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.05))"/>
+                    </svg>
+                `;
+
+                wrapper.appendChild(floatDiv);
+                particleContainer.appendChild(wrapper);
+
+                // --- 計算湧出軌跡 ---
+                
+                // 目標座標 (全螢幕隨機散佈)
+                const targetGlobalX = Math.random() * window.innerWidth;
+                const targetGlobalY = Math.random() * window.innerHeight;
+
+                // 轉換為相對於 particleContainer 中心點(50%, 50%)的相對座標
+                const endX = targetGlobalX - centerX;
+                const endY = targetGlobalY - centerY - (Math.random() * 50); 
+                
+                // 湧出時最高點的 Y 軸偏移 (製造噴泉感)
+                const midY = -150 - Math.random() * 150;
+                // 湧出時向外擴展的 X 軸
+                const midX = endX * (0.3 + Math.random() * 0.4); 
+
+                const finalRotation = (Math.random() - 0.5) * 90; // 最終傾斜角度
+                
+                // 利用 setTimeout 錯開每個愛心的發射時間
+                const startDelay = 300 + (Math.random() * 800);
+                const duration = 1200 + Math.random() * 1000;
+
+                setTimeout(() => {
+                    // 使用 Web Animations API 執行流暢的軌跡動畫
+                    const animation = wrapper.animate([
+                        { 
+                            transform: `translate(-50%, -50%) scale(0) rotate(0deg)`, 
+                            opacity: 0,
+                            offset: 0 
+                        },
+                        // 階段1：向上噴發
+                        { 
+                            transform: `translate(calc(-50% + ${midX}px), calc(-50% + ${midY}px)) scale(1.1) rotate(${finalRotation * 0.5}deg)`, 
+                            opacity: 1,
+                            offset: 0.4 
+                        },
+                        // 階段2：散落至全螢幕各處
+                        { 
+                            transform: `translate(calc(-50% + ${endX}px), calc(-50% + ${endY}px)) scale(1) rotate(${finalRotation}deg)`, 
+                            opacity: 0.9,
+                            offset: 1 
+                        }
+                    ], {
+                        duration: duration,
+                        easing: 'cubic-bezier(0.25, 1, 0.4, 1)', 
+                        fill: 'forwards'
+                    });
+
+                }, startDelay);
+            }
+        });
+    </script>
+</body>
+</html>
